@@ -1,9 +1,9 @@
-import { Animation } from "../components/eve/Eve";
-import { getCurrentTheme,welcomeTimeTheme,} from "../components/usefulFunctions/TimeTheme";
-import { useState, useEffect, useContext } from "react";
+import { getTimeThemeName } from "../components/usefulFunctions/TimeTheme";
+import { useState, useEffect, useContext, useCallback } from "react";
 import { useNavigate } from "react-router-dom"; // Import useNavigate
 import { WeatherContext } from "../components/context/Context";
 import { DataStore } from "../api";
+import { Animation } from "../components/eve/Eve";
 
 export const fetchData = async (loc) => {
   try {
@@ -34,70 +34,105 @@ export const fetchData = async (loc) => {
 };
 
 export const Welcome = () => {
-  const [showWelcome, setShowWelcome] = useState(false);
-  const [location, setLocation] = useState();
-  const [theme] = useState(getCurrentTheme());
-  const { weatherData, setWeatherData } = useContext(WeatherContext);
+  const [showAnimation, setShowAnimation] = useState(true);
+  const [location, setLocation] = useState("Athens");
+  const [theme, setTheme] = useState(getTimeThemeName());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const { setWeatherData } = useContext(WeatherContext);
 
-  const navigate = useNavigate(); // Initialize navigate
+  const navigate = useNavigate();
+  const handleAnimationEnd = useCallback(() => setShowAnimation(false), []);
 
   useEffect(() => {
-    async function load() {
-      if(!(await DataStore.get("location"))) {
-        DataStore.set("location", "Athens");
-        setLocation("Athens");
-  
-        setShowWelcome(true);
-      } else {
-        setLocation(await DataStore.get("location"));
-  
-        setShowWelcome(true);
+    let active = true;
+    const intervalId = setInterval(() => setTheme(getTimeThemeName()), 600000);
+
+    async function loadLocation() {
+      try {
+        const savedLocation = await DataStore.get("location");
+        if (!savedLocation) {
+          await DataStore.set("location", "Athens");
+        }
+        if (active && savedLocation) setLocation(savedLocation);
+      } catch (loadError) {
+        console.error("Unable to load the saved location.", loadError);
+        if (active) setError("Your saved location couldn't be loaded. Enter a city to continue.");
       }
     }
-    load();
+
+    loadLocation();
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+    };
   }, []);
 
-  const handleLocationChange = (event) => {
-    setLocation(event.target.value);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const requestedLocation = location.trim();
+    if (!requestedLocation) {
+      setError("Enter a city or town to see its weather.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    try {
+      const data = await fetchData(requestedLocation);
+      if (!data) {
+        setError("We couldn't find that location. Check the spelling and try again.");
+        return;
+      }
+      await DataStore.set("location", requestedLocation);
+      setWeatherData(data);
+      navigate("/information");
+    } catch (submitError) {
+      console.error("Unable to load weather for the requested location.", submitError);
+      setError("Weather couldn't be loaded right now. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSubmit = async () => {
-    await DataStore.set("location", location);
-    setWeatherData(await fetchData(location));
-    navigate("/information");
-  };
-
-  useEffect(() => {
-    const load = async () => setWeatherData(await fetchData(location));
-    load();
-  }, []);
+  if (showAnimation) {
+    return <Animation onEnd={handleAnimationEnd} />;
+  }
 
   return (
-    <>
-      {showWelcome ? (
-        <div
-          style={{ backgroundColor: theme.background, color: theme.color }}
-          className="flex flex-col items-center justify-start min-h-screen pt-32 h-screen"
-        >
-          {welcomeTimeTheme()}
-          <div className="relative z-10">
-            <h1 className="text-8xl mb-12 font-bold">CLOUDCOVER</h1>
-            <p className="mt-12 font-semibold ml-12">
-              Enter the location that you wish to see the weather
-            </p>
+    <main className="welcome-page" data-theme={theme}>
+      <section className="welcome-card">
+        <div className="welcome-copy">
+          <a className="brand" href="/" aria-label="CloudCover home">
+            <span className="brand-mark" aria-hidden="true">☁</span>
+            CLOUDCOVER
+          </a>
+          <p className="section-eyebrow" style={{ marginTop: 42 }}>A little closer to the sky</p>
+          <h1 className="welcome-title">Your weather,<br />beautifully clear.</h1>
+          <p className="welcome-description">
+            Find the forecast for wherever you are. A thoughtful daily outlook, useful conditions, and a little guidance for the day ahead.
+          </p>
+          <form className="welcome-form" onSubmit={handleSubmit}>
             <input
               type="text"
-              className="mt-6 ml-12 p-2 border text-black rounded w-1/2"
-              placeholder="Enter some text"
+              className="welcome-input"
+              placeholder="Enter a city"
+              aria-label="City to check the weather for"
               value={location}
-              onChange={handleLocationChange}
+              onChange={(event) => setLocation(event.target.value)}
             />
-            <button onClick={handleSubmit} className="ml-4">Submit</button>
-          </div>
+            <button className="welcome-submit" type="submit" disabled={loading}>
+              {loading ? "Finding..." : "Explore weather"}
+            </button>
+          </form>
+          {error && <p className="welcome-error" role="alert">{error}</p>}
+          <p className="welcome-footnote">Your last searched location is remembered on this device.</p>
         </div>
-      ) : (
-        <Animation onEnd={() => setShowWelcome(true)} />
-      )}
-    </>
+        <div className="welcome-art" aria-hidden="true">
+          <div className="weather-orb" />
+        </div>
+      </section>
+    </main>
   );
 };

@@ -1,10 +1,10 @@
 // AnimationComponent.js
 import { useEffect, useState } from 'react';
 import './style.css';
-import { getCurrentTheme } from '../usefulFunctions/TimeTheme'
+import { getTimeThemeName } from '../usefulFunctions/TimeTheme'
 
  export const Animation = ({ onEnd }) => {
-  const [theme] = useState(getCurrentTheme());
+  const [theme] = useState(getTimeThemeName());
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -14,9 +14,9 @@ import { getCurrentTheme } from '../usefulFunctions/TimeTheme'
     }, [onEnd]);
 
     return (
-       <div style={{ backgroundColor: theme.background, color: theme.color }} className='flex flex-col items-center justify-start min-h-screen pt-32 h-screen'>
-
-         <div className="loader mt-5">
+       <main className="welcome-page intro-page" data-theme={theme} role="status" aria-label="CloudCover is starting">
+         <div className="intro-content">
+          <div className="loader">
           <div className="modelViewPort">
             <div className="eva">
              <div className="head">
@@ -33,12 +33,11 @@ import { getCurrentTheme } from '../usefulFunctions/TimeTheme'
             </div>
           </div>
          </div>
-         <p className='text-3xl mt-12 text-{color} font-bold ml-12'>Hello Human</p>
+         </div>
+         <p className="intro-caption">Hello Human</p>
+         <p className="intro-subcaption">CloudCover is waking up</p>
         </div>
-
-       </div>
-       
-
+       </main>
     );
 };
 

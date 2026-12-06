@@ -1,9 +1,13 @@
 import Sun from '../sun/Sun1';
 import Moon from '../moon/Moon1';
 
-export function getCurrentTheme() {
+export function getTimeThemeName() {
     const hour = new Date().getHours();
-    if (hour >= 6 && hour < 19) {
+    return hour >= 6 && hour < 19 ? 'day' : 'night';
+}
+
+export function getCurrentTheme() {
+    if (getTimeThemeName() === 'day') {
         return {
             background: '#97d8e2',
             secondary:  "radial-gradient(178.94% 106.41% at 26.42% 106.41%, #97d8e2 0%, rgba(255, 255, 255, 0) 71.88%), #FFFFFF",

@@ -1,50 +1,65 @@
 import { fetchData } from "../../pages/welcome";
-import { getCurrentTheme } from "./TimeTheme";
-import React, { FormEvent, useState, KeyboardEvent } from "react";
+import React, { FormEvent, useState } from "react";
 
 export default function SearchBar({
     onLocation
 }: {
-    onLocation: (data: { data: any, location: string }) => void;
+    onLocation: (data: { data: any, location: string }) => void | Promise<void>;
 }) {
-    const theme = getCurrentTheme();
     const [searchData, setSearchData] = useState('');
-    const [error, setError] = useState(false);
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
 
-    const handleInputChange = (e: FormEvent<HTMLInputElement>) => {
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSearchData(e.currentTarget.value);
+        setError('');
     };
 
-    const handleOnEnter = async (e: KeyboardEvent<HTMLInputElement>) => {
-        if(e.key === "Enter") {
-            const weatherData = await fetchData(searchData);
-            if(weatherData) {
-                onLocation({ data: { ...weatherData, locationData: searchData }, location: searchData });
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const location = searchData.trim();
+        if (!location) {
+            setError('Enter a city to search.');
+            return;
+        }
+
+        setLoading(true);
+        setError('');
+        try {
+            const weatherData = await fetchData(location);
+            if (weatherData) {
+                await onLocation({ data: { ...weatherData, locationData: location }, location });
             } else {
-                setError(true);
-                setTimeout(() => {
-                    setError(false);
-                }, 6000);
+                setError('Location not found. Try another city.');
             }
+        } catch (submitError) {
+            console.error('Unable to search for weather.', submitError);
+            setError('Weather could not be loaded. Please try again.');
+        } finally {
+            setLoading(false);
         }
     }
 
 
     return (
-        <div className="rounded-lg p-4 flex justify-center relative">
+        <form className="search-form" onSubmit={handleSubmit}>
+            <svg className="search-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.8" />
+                <path d="m16 16 4.3 4.3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
             <input
                 type="text"
-                placeholder="Search for cities"
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:border-cyan-500"
-                style={{ background: theme.secondary, color: theme.color }}
+                placeholder="Search another city"
+                aria-label="Search for a city"
+                className="search-field"
                 value={searchData}
-                onInput={handleInputChange}
-                onKeyPress={handleOnEnter}
+                onChange={handleInputChange}
             />
-            {error && <div className="absolute border border-red-600 top-[77px] left-0 w-full h-fit rounded-md bg-red-400 p-4 color-white text-base">
-                Error: Location not found
-            </div>}
-        </div>
+            <button type="submit" className="search-button" disabled={loading}>
+                {loading ? 'Searching...' : 'Search'}
+            </button>
+            {error && <div className="search-error" role="alert">{error}</div>}
+        </form>
     );
 }
