@@ -21,11 +21,13 @@ extreme conditions in that location.
 
  <h3>NightTime:<h3>
   
- ![image](https://github.com/user-attachments/assets/79cac112-5878-4d8c-bb67-f5984d53f12e)
+<img width="979" height="622" alt="image" src="https://github.com/user-attachments/assets/52e5e43c-0598-4c01-9614-10ffc8d06abf" />
+
 
 
  
- ![image](https://github.com/user-attachments/assets/e7437e1c-d5ee-4a09-9fe2-deb9e47e32e2)
+ <img width="960" height="698" alt="image" src="https://github.com/user-attachments/assets/00e409ce-19dd-4154-a1b5-7ace4aeeb977" />
+
 
 
 <h2>Analysis:</h2>
