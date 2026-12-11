@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { getTimeThemeName } from "../usefulFunctions/TimeTheme";
 
-const CanvasComponent = ({ width = 600, height = 180 }) => {
+const CanvasComponent = ({ width = 600, height = 300 }) => {
   const canvasRef = useRef(null);
   const theme = getTimeThemeName();
 
